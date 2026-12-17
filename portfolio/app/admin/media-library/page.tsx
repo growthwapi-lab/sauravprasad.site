@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { uploadFile, listFiles, deleteFile, SUPABASE_BUCKET_PROJECTS, SUPABASE_BUCKET_SITE_MEDIA, SUPABASE_BUCKET_CASE_STUDIES } from '@/lib/supabase/media'
+import { uploadFile, listFiles, deleteFile, getPublicUrl, SUPABASE_BUCKET_PROJECTS, SUPABASE_BUCKET_SITE_MEDIA, SUPABASE_BUCKET_CASE_STUDIES } from '@/lib/supabase/media'
 import { Loader2, Upload, Copy, Check, Trash2, Folder, Image as ImageIcon } from 'lucide-react'
 
 const localAssets = [
@@ -213,7 +213,7 @@ export default function AdminMediaLibraryPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {cloudFiles.map((file) => {
-                const publicUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${selectedBucket}/${file.name}`
+                const publicUrl = getPublicUrl(selectedBucket, file.name)
                 return (
                   <div
                     key={file.id || file.name}

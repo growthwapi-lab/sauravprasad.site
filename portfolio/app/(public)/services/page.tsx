@@ -1,11 +1,12 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Palette, Code, Layout, ShoppingCart, Layers, Plug, Target, Settings, Check } from 'lucide-react'
+import { Palette, Code, Layout, ShoppingCart, Layers, Plug, Target, Settings, Check, ArrowRight } from 'lucide-react'
 import SectionHeader from '@/components/ui/SectionHeader'
 import MagneticButton from '@/components/animations/MagneticButton'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 const iconMap: Record<string, React.ElementType> = {
   palette: Palette,
@@ -18,7 +19,18 @@ const iconMap: Record<string, React.ElementType> = {
   settings: Settings,
 }
 
-const services = [
+const gradients = [
+  'from-blue-500 to-blue-600',
+  'from-purple-500 to-purple-600',
+  'from-pink-500 to-pink-600',
+  'from-green-500 to-green-600',
+  'from-orange-500 to-orange-600',
+  'from-cyan-500 to-cyan-600',
+  'from-red-500 to-red-600',
+  'from-amber-500 to-amber-600',
+]
+
+const defaultServices = [
   {
     title: 'Website Design',
     icon: 'palette',
@@ -78,6 +90,35 @@ const services = [
 ]
 
 export default function ServicesPage() {
+  const [services, setServices] = useState(defaultServices)
+
+  useEffect(() => {
+    async function fetchServices() {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from('services')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true })
+
+        if (!error && data && data.length > 0) {
+          setServices(
+            data.map((s, idx) => ({
+              title: s.title,
+              icon: s.icon || 'code',
+              description: s.description || '',
+              features: Array.isArray(s.features) ? s.features : [],
+              gradient: gradients[idx % gradients.length],
+            }))
+          )
+        }
+      } catch (err) {
+        console.warn('Error fetching services:', err)
+      }
+    }
+    fetchServices()
+  }, [])
   return (
     <div className="pt-24 pb-20">
       {/* Header */}

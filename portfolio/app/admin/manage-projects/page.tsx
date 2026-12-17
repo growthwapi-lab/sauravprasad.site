@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react'
 import ProjectForm from '@/components/admin/ProjectForm'
 import { createClient } from '@/lib/supabase/client'
 import { Project } from '@/lib/types'
-import { Loader2, Plus, ExternalLink, Edit2, Trash2, CheckCircle2, XCircle } from 'lucide-react'
+import { Loader2, Plus, ExternalLink, Edit2, Trash2, CheckCircle2, XCircle, Eye } from 'lucide-react'
+import Link from 'next/link'
 
 export default function AdminProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([])
@@ -168,6 +169,13 @@ export default function AdminProjectsPage() {
                     {/* Actions */}
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex items-center gap-2">
+                        <Link
+                          href={`/projects/${proj.slug}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-50 text-[#1E5BFF] hover:bg-blue-100 transition-colors"
+                        >
+                          <Eye size={13} /> View
+                        </Link>
                         <button
                           onClick={() => handleEdit(proj)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"

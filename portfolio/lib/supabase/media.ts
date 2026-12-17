@@ -10,6 +10,12 @@ function getSupabase(): SupabaseClient {
   return createClient()
 }
 
+export function getPublicUrl(bucket: string, path: string): string {
+  const supabase = getSupabase()
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path)
+  return data.publicUrl
+}
+
 /**
  * Upload a file to a specific bucket and folder path.
  * Returns the public URL of the uploaded file.
@@ -20,12 +26,11 @@ export async function uploadFile(
   folderPath: string = ''
 ): Promise<string> {
   const supabase = getSupabase()
-  const fileName = `${folderPath}${folderPath ? '/' : ''}${Date.now()}_${file.name}`
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+  const fileName = `${folderPath}${folderPath ? '/' : ''}${Date.now()}_${safeName}`
   const { data, error } = await supabase.storage.from(bucket).upload(fileName, file)
   if (error) throw error
-  // Build public URL
-  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${data.path}`
-  return url
+  return getPublicUrl(bucket, data.path)
 }
 
 /** List files in a bucket optionally under a folder (prefix). */

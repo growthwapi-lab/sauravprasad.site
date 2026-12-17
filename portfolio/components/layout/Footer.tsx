@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin, Heart } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 // Brand icons removed from lucide-react — using inline SVGs
 const IconProps = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -61,9 +62,35 @@ const socialLinks = [
 
 export default function Footer() {
   const [year, setYear] = useState('2026')
+  const [contactInfo, setContactInfo] = useState({
+    email: 'SauravPrasad119@gmail.com',
+    phone: '7782004400',
+    location: 'India',
+  })
 
   useEffect(() => {
     setYear(new Date().getFullYear().toString())
+    async function fetchContact() {
+      try {
+        const supabase = createClient()
+        const { data } = await supabase
+          .from('settings')
+          .select('value')
+          .eq('key', 'contact_info')
+          .maybeSingle()
+
+        if (data?.value) {
+          setContactInfo({
+            email: data.value.email || 'SauravPrasad119@gmail.com',
+            phone: data.value.phone || '7782004400',
+            location: data.value.location || 'India',
+          })
+        }
+      } catch (err) {
+        console.warn('Error fetching footer contact info:', err)
+      }
+    }
+    fetchContact()
   }, [])
 
   return (
@@ -151,19 +178,19 @@ export default function Footer() {
             <ul className="space-y-4">
               <li className="flex items-start gap-3">
                 <Mail size={18} className="text-[#1E5BFF] mt-0.5 flex-shrink-0" />
-                <a href="mailto:SauravPrasad119@gmail.com" className="text-sm text-gray-400 hover:text-white transition-colors break-all">
-                  SauravPrasad119@gmail.com
+                <a href={`mailto:${contactInfo.email}`} className="text-sm text-gray-400 hover:text-white transition-colors break-all">
+                  {contactInfo.email}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <Phone size={18} className="text-[#1E5BFF] mt-0.5 flex-shrink-0" />
-                <a href="tel:+917782004400" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  +91 7782004400
+                <a href={`tel:+91${contactInfo.phone.replace(/\D/g, '')}`} className="text-sm text-gray-400 hover:text-white transition-colors">
+                  {contactInfo.phone.startsWith('+') ? contactInfo.phone : `+91 ${contactInfo.phone}`}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <MapPin size={18} className="text-[#1E5BFF] mt-0.5 flex-shrink-0" />
-                <span className="text-sm text-gray-400">India</span>
+                <span className="text-sm text-gray-400">{contactInfo.location}</span>
               </li>
             </ul>
           </div>

@@ -90,7 +90,7 @@ export default function ProjectDetailPage() {
           .from('projects')
           .select('*')
           .eq('slug', slug)
-          .single()
+          .maybeSingle()
 
         if (projData) {
           setProject(projData)
@@ -98,7 +98,7 @@ export default function ProjectDetailPage() {
             .from('case_studies')
             .select('*')
             .eq('project_id', projData.id)
-            .single()
+            .maybeSingle()
           setCaseStudy(csData)
         } else {
           // Fallback to local default projects
@@ -174,6 +174,10 @@ export default function ProjectDetailPage() {
               src={project.preview_image}
               alt={project.title}
               fill
+              unoptimized={
+                project.preview_image.startsWith('data:') ||
+                (project.preview_image.startsWith('http') && !project.preview_image.includes('supabase.co'))
+              }
               className="object-contain p-8"
             />
           </motion.div>
@@ -224,6 +228,10 @@ export default function ProjectDetailPage() {
                     src={img}
                     alt={`${project.title} screenshot ${i + 1}`}
                     fill
+                    unoptimized={
+                      img.startsWith('data:') ||
+                      (img.startsWith('http') && !img.includes('supabase.co'))
+                    }
                     className="object-cover"
                   />
                 </motion.div>
@@ -233,12 +241,40 @@ export default function ProjectDetailPage() {
         )}
         {/* Case Study */}
         {caseStudy && (
-          <div className="bg-gray-50 p-8 rounded-2xl shadow-inner border border-gray-100">
-            <h3 className="text-2xl font-bold mb-4 text-[#1E5BFF]">Case Study</h3>
-            <div
-              className="prose prose-sm max-w-none text-gray-700"
-              dangerouslySetInnerHTML={{ __html: typeof caseStudy.content === 'string' ? caseStudy.content : JSON.stringify(caseStudy.content) }}
-            />
+          <div className="bg-gray-50 p-8 rounded-2xl shadow-inner border border-gray-100 space-y-6">
+            <h3 className="text-2xl font-bold text-[#1E5BFF]">Case Study</h3>
+            {caseStudy.problem && (
+              <div>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-1">Problem</h4>
+                <p className="text-gray-700 leading-relaxed">{caseStudy.problem}</p>
+              </div>
+            )}
+            {caseStudy.solution && (
+              <div>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-1">Solution</h4>
+                <p className="text-gray-700 leading-relaxed">{caseStudy.solution}</p>
+              </div>
+            )}
+            {caseStudy.process && (
+              <div>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-1">Process</h4>
+                <p className="text-gray-700 leading-relaxed">{caseStudy.process}</p>
+              </div>
+            )}
+            {caseStudy.results && (
+              <div>
+                <h4 className="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-1">Results</h4>
+                <p className="text-gray-700 leading-relaxed">{caseStudy.results}</p>
+              </div>
+            )}
+            {caseStudy.content && (
+              <div
+                className="prose prose-sm max-w-none text-gray-700"
+                dangerouslySetInnerHTML={{
+                  __html: typeof caseStudy.content === 'string' ? caseStudy.content : JSON.stringify(caseStudy.content),
+                }}
+              />
+            )}
           </div>
         )}
       </section>

@@ -1,12 +1,35 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { MessageCircle } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 export default function WhatsAppFAB() {
+  const [whatsapp, setWhatsapp] = useState('917782004400')
+
+  useEffect(() => {
+    async function fetchWhatsapp() {
+      try {
+        const supabase = createClient()
+        const { data } = await supabase
+          .from('settings')
+          .select('value')
+          .eq('key', 'contact_info')
+          .maybeSingle()
+
+        if (data?.value?.whatsapp) {
+          setWhatsapp(String(data.value.whatsapp).replace(/\D/g, ''))
+        }
+      } catch (err) {
+        console.warn('Error fetching WhatsApp contact info:', err)
+      }
+    }
+    fetchWhatsapp()
+  }, [])
+
   return (
     <motion.a
-      href="https://wa.me/917782004400?text=Hi%20Saurav%2C%20I%27d%20like%20to%20discuss%20a%20project!"
+      href={`https://wa.me/${whatsapp}?text=Hi%20Saurav%2C%20I%27d%20like%20to%20discuss%20a%20project!`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"

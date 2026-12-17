@@ -19,7 +19,7 @@ export default function AdminCaseStudiesPage() {
     setLoading(true)
     const { data, error } = await supabase
       .from('case_studies')
-      .select('*, projects(title)')
+      .select('*, projects(title, slug)')
       .order('created_at', { ascending: false })
 
     if (error) console.error(error)
@@ -121,7 +121,7 @@ export default function AdminCaseStudiesPage() {
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex items-center gap-2">
                         <Link
-                          href={`/projects/${cs.slug}`}
+                          href={`/projects/${cs.projects?.slug || cs.slug}`}
                           target="_blank"
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
                         >

@@ -60,10 +60,16 @@ export default function ProjectForm({ initialData = null, onSuccess, onCancel }:
     setLoading(true)
     setErrorMsg('')
 
+    const normalizedSlug = (slug || title)
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+
     const payload = {
-      title,
-      slug: slug || title.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-'),
-      category,
+      title: title.trim(),
+      slug: normalizedSlug || `project-${Date.now()}`,
+      category: category.trim() || 'General',
       short_description: shortDesc || null,
       description: description || null,
       tech_stack: techStack ? techStack.split(',').map((s) => s.trim()).filter(Boolean) : [],

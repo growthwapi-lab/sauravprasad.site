@@ -8,6 +8,7 @@ import { ArrowRight, ExternalLink, Star, ChevronLeft, ChevronRight } from 'lucid
 import MagneticButton from '@/components/animations/MagneticButton'
 import TextReveal from '@/components/animations/TextReveal'
 import SectionHeader from '@/components/ui/SectionHeader'
+import { createClient } from '@/lib/supabase/client'
 
 /* ============================
    HERO SECTION
@@ -369,7 +370,7 @@ export function ServicesPreview() {
 /* ============================
    FEATURED PROJECTS
    ============================ */
-const featuredProjects = [
+const defaultFeaturedProjects = [
   {
     title: 'SportsPe FB',
     slug: 'sportspefb',
@@ -428,6 +429,39 @@ const featuredProjects = [
 
 export function FeaturedProjects() {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const [featuredProjects, setFeaturedProjects] = useState(defaultFeaturedProjects)
+
+  useEffect(() => {
+    async function fetchFeatured() {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('is_published', true)
+          .eq('is_featured', true)
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: false })
+
+        if (!error && data && data.length > 0) {
+          setFeaturedProjects(
+            data.map((p) => ({
+              title: p.title,
+              slug: p.slug,
+              category: p.category || 'General',
+              image: p.preview_image || '/globe.svg',
+              desc: p.short_description || p.description || '',
+              tech: Array.isArray(p.tech_stack) ? p.tech_stack.slice(0, 4) : [],
+              url: p.live_url || '',
+            }))
+          )
+        }
+      } catch (err) {
+        console.warn('Error fetching featured projects:', err)
+      }
+    }
+    fetchFeatured()
+  }, [])
 
   const scroll = (direction: 'left' | 'right') => {
     if (!scrollRef.current) return
@@ -476,70 +510,95 @@ export function FeaturedProjects() {
         style={{ scrollbarWidth: 'none' }}
       >
         <div className="flex-shrink-0 w-4 lg:w-[calc((100vw-1280px)/2+32px)]" />
-        {featuredProjects.map((project, i) => (
-          <motion.div
-            key={project.slug}
-            className="flex-shrink-0 w-[320px] sm:w-[380px] snap-start group"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.1, duration: 0.5 }}
-          >
-            <div className="relative rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-lg hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-500 h-full">
-              {/* Image */}
-              <div className="relative h-52 overflow-hidden bg-gray-50">
-                <Image
-                  src={project.image}
-                  alt={project.title}
-                  fill
-                  className="object-contain p-6 group-hover:scale-110 transition-transform duration-700"
-                  sizes="380px"
-                />
-                {/* Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-                  <a
-                    href={project.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-white/90 backdrop-blur-sm rounded-full text-xs font-semibold text-gray-900 hover:bg-white transition-colors"
-                  >
-                    Visit Live Site <ExternalLink size={14} />
-                  </a>
-                </div>
-              </div>
+        {featuredProjects.map((project, i) => {
+          const isExternalOrData =
+            project.image.startsWith('data:') ||
+            (project.image.startsWith('http') && !project.image.includes('supabase.co'))
 
-              {/* Content */}
-              <div className="p-5 flex flex-col flex-1">
-                <span className="inline-block self-start px-3 py-1 text-xs font-medium text-[#1E5BFF] bg-blue-50 rounded-full mb-3">
-                  {project.category}
-                </span>
-                <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#1E5BFF] transition-colors">
-                  {project.title}
-                </h3>
-                <p className="text-sm text-gray-500 mb-4 line-clamp-2">{project.desc}</p>
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {project.tech.map((t) => (
-                    <span key={t} className="px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-600 rounded-md">
-                      {t}
-                    </span>
-                  ))}
+          return (
+            <motion.div
+              key={project.slug}
+              className="flex-shrink-0 w-[320px] sm:w-[380px] snap-start group"
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1, duration: 0.5 }}
+            >
+              <div className="relative rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-lg hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-500 h-full flex flex-col">
+                {/* Image */}
+                <div className="relative h-52 overflow-hidden bg-gray-50">
+                  <Image
+                    src={project.image}
+                    alt={project.title}
+                    fill
+                    unoptimized={isExternalOrData}
+                    className="object-contain p-6 group-hover:scale-110 transition-transform duration-700"
+                    sizes="380px"
+                  />
+                  {/* Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4 gap-2">
+                    {project.url && (
+                      <a
+                        href={project.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-white/90 backdrop-blur-sm rounded-full text-xs font-semibold text-gray-900 hover:bg-white transition-colors"
+                      >
+                        Visit Live Site <ExternalLink size={14} />
+                      </a>
+                    )}
+                    <Link
+                      href={`/projects/${project.slug}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1E5BFF] rounded-full text-xs font-semibold text-white hover:bg-blue-600 transition-colors"
+                    >
+                      Details <ArrowRight size={14} />
+                    </Link>
+                  </div>
                 </div>
 
-                {/* Mobile View Live Button */}
-                <div className="flex sm:hidden pt-3 border-t border-gray-100 mt-auto">
-                  <a
-                    href={project.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1E5BFF] rounded-xl text-xs font-semibold text-white shadow-sm hover:bg-[#1650cc] active:scale-95 transition-all"
-                  >
-                    Visit Live Site <ExternalLink size={14} />
-                  </a>
+                {/* Content */}
+                <div className="p-5 flex flex-col flex-1">
+                  <span className="inline-block self-start px-3 py-1 text-xs font-medium text-[#1E5BFF] bg-blue-50 rounded-full mb-3">
+                    {project.category}
+                  </span>
+                  <Link href={`/projects/${project.slug}`}>
+                    <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#1E5BFF] transition-colors">
+                      {project.title}
+                    </h3>
+                  </Link>
+                  <p className="text-sm text-gray-500 mb-4 line-clamp-2">{project.desc}</p>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {project.tech.map((t) => (
+                      <span key={t} className="px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-600 rounded-md">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Mobile View Live / Details Buttons */}
+                  <div className="flex sm:hidden gap-2 pt-3 border-t border-gray-100 mt-auto">
+                    {project.url && (
+                      <a
+                        href={project.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1E5BFF] rounded-xl text-xs font-semibold text-white shadow-sm hover:bg-[#1650cc] active:scale-95 transition-all"
+                      >
+                        Visit Live Site <ExternalLink size={14} />
+                      </a>
+                    )}
+                    <Link
+                      href={`/projects/${project.slug}`}
+                      className={`${project.url ? '' : 'flex-1 '}inline-flex items-center justify-center gap-1 px-3.5 py-2.5 bg-gray-100 rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-200 active:scale-95 transition-all`}
+                    >
+                      Details <ArrowRight size={14} />
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </div>
-          </motion.div>
-        ))}
+            </motion.div>
+          )
+        })}
         <div className="flex-shrink-0 w-4" />
       </div>
 
@@ -558,13 +617,37 @@ export function FeaturedProjects() {
 /* ============================
    SKILLS MARQUEE
    ============================ */
-const skills = [
+const defaultSkills = [
   'Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'GSAP',
   'Node.js', 'Supabase', 'PostgreSQL', 'REST APIs', 'WhatsApp API',
   'Figma', 'UI/UX Design', 'Git', 'Vercel', 'Docker', 'SEO', 'Adobe XD',
 ]
 
 export function SkillsMarquee() {
+  const [skills, setSkills] = useState(defaultSkills)
+
+  useEffect(() => {
+    async function fetchSkills() {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from('skills')
+          .select('name')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true })
+
+        if (!error && data && data.length > 0) {
+          setSkills(data.map((s) => s.name))
+        }
+      } catch (err) {
+        console.warn('Error fetching skills:', err)
+      }
+    }
+    fetchSkills()
+  }, [])
+
+  const reversedSkills = [...skills].reverse()
+
   return (
     <section className="py-16 bg-gray-50/50 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
@@ -591,7 +674,7 @@ export function SkillsMarquee() {
 
         {/* Row 2 - right to left */}
         <div className="flex gap-4 animate-marquee-reverse">
-          {[...skills.reverse(), ...skills].map((skill, i) => (
+          {[...reversedSkills, ...reversedSkills].map((skill, i) => (
             <div
               key={i}
               className="flex-shrink-0 px-6 py-3 bg-white rounded-full border border-gray-100 shadow-sm hover:border-[#FF7A1A] hover:shadow-md transition-all duration-300 cursor-default"
@@ -608,7 +691,7 @@ export function SkillsMarquee() {
 /* ============================
    TESTIMONIALS
    ============================ */
-const testimonials = [
+const defaultTestimonials = [
   {
     name: 'Shourabh Tomar',
     role: 'CEO & Founder',
@@ -654,14 +737,45 @@ const testimonials = [
 ]
 
 export function TestimonialsSection() {
+  const [testimonials, setTestimonials] = useState(defaultTestimonials)
   const [current, setCurrent] = useState(0)
+
+  useEffect(() => {
+    async function fetchTestimonials() {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from('testimonials')
+          .select('name, role, company, content, rating')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true })
+
+        if (!error && data && data.length > 0) {
+          setTestimonials(
+            data.map((t) => ({
+              name: t.name,
+              role: t.role || '',
+              company: t.company || '',
+              content: t.content,
+              rating: t.rating || 5,
+            }))
+          )
+        }
+      } catch (err) {
+        console.warn('Error fetching testimonials:', err)
+      }
+    }
+    fetchTestimonials()
+  }, [])
 
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % testimonials.length)
     }, 5000)
     return () => clearInterval(timer)
-  }, [])
+  }, [testimonials.length])
+
+  const activeTestimonial = testimonials[current] || testimonials[0]
 
   return (
     <section className="py-20 md:py-28 relative overflow-hidden">
@@ -684,26 +798,26 @@ export function TestimonialsSection() {
           >
             {/* Stars */}
             <div className="flex items-center justify-center gap-1 mb-6">
-              {Array.from({ length: testimonials[current].rating }).map((_, i) => (
+              {Array.from({ length: activeTestimonial.rating }).map((_, i) => (
                 <Star key={i} size={20} className="fill-[#FF7A1A] text-[#FF7A1A]" />
               ))}
             </div>
 
             {/* Quote */}
             <p className="text-lg sm:text-xl lg:text-2xl text-gray-700 leading-relaxed mb-8 italic">
-              &ldquo;{testimonials[current].content}&rdquo;
+              &ldquo;{activeTestimonial.content}&rdquo;
             </p>
 
             {/* Author */}
             <div>
               <div className="w-12 h-12 rounded-full bg-gradient-to-r from-[#1E5BFF] to-[#FF7A1A] mx-auto mb-3 flex items-center justify-center">
                 <span className="text-white font-bold text-lg">
-                  {testimonials[current].name.charAt(0)}
+                  {activeTestimonial.name.charAt(0)}
                 </span>
               </div>
-              <h4 className="text-base font-bold text-gray-900">{testimonials[current].name}</h4>
+              <h4 className="text-base font-bold text-gray-900">{activeTestimonial.name}</h4>
               <p className="text-sm text-gray-500">
-                {testimonials[current].role}, {testimonials[current].company}
+                {[activeTestimonial.role, activeTestimonial.company].filter(Boolean).join(', ')}
               </p>
             </div>
           </motion.div>
@@ -733,6 +847,28 @@ export function TestimonialsSection() {
    CTA BANNER
    ============================ */
 export function CTABanner() {
+  const [whatsapp, setWhatsapp] = useState('917782004400')
+
+  useEffect(() => {
+    async function fetchWhatsapp() {
+      try {
+        const supabase = createClient()
+        const { data } = await supabase
+          .from('settings')
+          .select('value')
+          .eq('key', 'contact_info')
+          .maybeSingle()
+
+        if (data?.value?.whatsapp) {
+          setWhatsapp(String(data.value.whatsapp).replace(/\D/g, ''))
+        }
+      } catch (err) {
+        console.warn('Error fetching CTA contact info:', err)
+      }
+    }
+    fetchWhatsapp()
+  }, [])
+
   return (
     <section className="py-20 md:py-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -778,7 +914,7 @@ export function CTABanner() {
               </MagneticButton>
               <MagneticButton>
                 <a
-                  href="https://wa.me/917782004400"
+                  href={`https://wa.me/${whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-8 py-4 bg-transparent border-2 border-white text-white font-bold rounded-full hover:bg-white/10 transition-all duration-300"
